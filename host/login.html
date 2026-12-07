@@ -1,37 +1,35 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Normanton Park · Reports</title>
-  <style>
-    * { box-sizing: border-box }
-    body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 20px; background: #edf3f8; color: #213649; font: 1rem/1.5 system-ui, sans-serif }
-    main { width: min(100%, 24rem); padding: 2rem; background: white; border: 1px solid #d3dfe8; border-radius: 12px }
-    h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 .25rem }
-    p { margin: 0 0 1.5rem }
-    label { display: block }
-    input[type="password"], button { width: 100%; padding: .75rem; border-radius: 5px; font: inherit }
-    input[type="password"] { border: 1px solid #8599a7; margin-top: .3rem }
-    label.remember { display: flex; align-items: center; gap: .4rem; margin: .85rem 0; font-size: .9rem }
-    button { border: none; background: #264d68; color: white; font-weight: 600; cursor: pointer }
-    :focus-visible { outline: 3px solid #3981c3; outline-offset: 2px }
-    #error:not(:empty) { margin-top: .75rem; color: #a02d27 }
-  </style>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Normanton Park · Estate reports</title>
+  <link rel="stylesheet" href="./estate.css">
 </head>
 <body>
-  <main>
-    <h1>Normanton Park</h1>
-    <p>Sign in to view the estate reports.</p>
-    <form id="unlock" data-salt="__SALT__" data-iterations="__ITERATIONS__" data-report="__REPORT__" data-cases="__CASES__">
-      <label for="password">Dashboard password</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-      <label class="remember"><input type="checkbox" id="remember" checked> Remember me on this device</label>
-      <button type="submit">Unlock reports</button>
-      <div id="error" role="alert"></div>
-    </form>
-    <noscript>Enable JavaScript to unlock the encrypted reports.</noscript>
+  <header><div class="wrap mast"><a class="brand" href="./" aria-label="Normanton Park home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Normanton Park</a><nav aria-label="Dashboard"><a href="#estate-location">Estate map</a><button id="lock" hidden>Sign out</button></nav></div></header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-image"><img src="./estate.webp" alt="Normanton Park towers above the trees at Kent Ridge"><div class="hero-copy"><p>Normanton Park, Singapore</p><h1 id="title">Estate reports</h1></div></div>
+      <form id="unlock" data-salt="__SALT__" data-iterations="__ITERATIONS__" data-report="__REPORT__" data-cases="__CASES__">
+        <h2>Dashboard access</h2>
+        <p>Enter your password to open the estate reports.</p>
+        <label for="password">Dashboard password</label><input id="password" type="password" autocomplete="current-password" required>
+        <label class="remember"><input type="checkbox" id="remember" checked> Remember me on this device</label>
+        <button type="submit">Unlock reports</button><div id="error" role="alert"></div>
+        <noscript>Enable JavaScript to unlock the reports.</noscript>
+      </form>
+    </section>
+    <div class="content">
+      <section id="directory" hidden aria-labelledby="directory-title"><h2 id="directory-title">Report directory</h2><div id="reports"></div></section>
+      <section id="estate-location" aria-labelledby="map-title">
+        <div class="map-summary"><h2 id="map-title">Estate map</h2><p>Kent Ridge, Singapore</p></div>
+        <div id="map" role="region" aria-label="Map of Normanton Park" data-token="__MAP_TOKEN__">
+          <p id="map-status" role="status">Loading estate map…</p>
+        </div>
+        <div class="map-foot"><span>Normanton Park</span><button id="center" disabled>Recenter map</button></div>
+      </section>
+    </div>
   </main>
-  <script type="module" src="./gate.js"></script>
-</body>
-</html>
+  <footer class="wrap">Normanton Park <span>MCST 4932</span></footer>
+  <script type="module" src="./gate.js"></script><script type="module" src="./estate-map.js"></script>
+</body></html>

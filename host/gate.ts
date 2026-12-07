@@ -15,6 +15,39 @@ const message = form.querySelector<HTMLElement>("#error")!;
 const { salt, iterations, report, cases } = form.dataset;
 const storageKey = "np_site_key";
 const algorithm = { name: "AES-GCM", length: 256 };
+const signOut = document.querySelector<HTMLButtonElement>("#lock")!;
+signOut.addEventListener("click", () => {
+  localStorage.removeItem(storageKey);
+  sessionStorage.removeItem(storageKey);
+  location.replace("./");
+});
+
+function showDirectory(html: string): boolean {
+  const source = new DOMParser().parseFromString(html, "text/html");
+  const rows = document.createDocumentFragment();
+  for (const link of source.querySelectorAll<HTMLAnchorElement>("a.card[href]")) {
+    const href = link.getAttribute("href")!;
+    if (!/^[a-z][a-z0-9_]*\.html$/.test(href)) continue;
+    const row = document.createElement("a");
+    row.className = "report";
+    row.href = href;
+    const title = document.createElement("strong");
+    title.textContent = link.querySelector(".card-title")?.textContent || link.textContent;
+    const description = document.createElement("small");
+    description.textContent = link.querySelector(".card-desc")?.textContent || "";
+    row.append(title, description);
+    rows.append(row);
+  }
+  if (!rows.childElementCount) return false;
+  document.querySelector("#reports")!.replaceChildren(rows);
+  document.querySelector<HTMLElement>("#directory")!.hidden = false;
+  password.value = "";
+  form.hidden = true;
+  signOut.hidden = false;
+  document.body.classList.add("signed-in");
+  window.dispatchEvent(new Event("resize"));
+  return true;
+}
 
 async function readReport(file: string, key: CryptoKey): Promise<string> {
   const response = await fetch(file, { cache: "no-cache" });
@@ -29,10 +62,11 @@ async function readReport(file: string, key: CryptoKey): Promise<string> {
 
 async function openReport(key: CryptoKey, save: boolean) {
   const html = await readReport(report!, key);
-  if (save) {
+  if (key.extractable) {
     const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key));
-    try { localStorage.setItem(storageKey, btoa(String.fromCharCode(...raw))); } catch { /* storage is optional */ }
+    try { (save ? localStorage : sessionStorage).setItem(storageKey, btoa(String.fromCharCode(...raw))); } catch { /* storage is optional */ }
   }
+  if (report === "index.enc" && showDirectory(html)) return;
   document.open();
   // Older encrypted reports contain an absolute home link to the original Pages host.
   document.write(html.replaceAll('href="https://kyannai.github.io/np-public/"', 'href="./index.html"'));
@@ -72,14 +106,14 @@ async function restore() {
     return;
   }
   let stored: string | null;
-  try { stored = localStorage.getItem(storageKey); } catch { return; }
+  try { stored = localStorage.getItem(storageKey) || sessionStorage.getItem(storageKey); } catch { return; }
   if (!stored) return;
   button.disabled = true;
   try {
     const raw = Uint8Array.from(atob(stored), char => char.charCodeAt(0));
     await openReport(await crypto.subtle.importKey("raw", raw, algorithm, false, ["decrypt"]), false);
   } catch {
-    try { localStorage.removeItem(storageKey); } catch { /* storage is optional */ }
+    try { localStorage.removeItem(storageKey); sessionStorage.removeItem(storageKey); } catch { /* storage is optional */ }
   } finally { button.disabled = false; }
 }
 void restore();
