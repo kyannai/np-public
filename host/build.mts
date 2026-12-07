@@ -29,6 +29,10 @@ const assets = {
   "node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2": "dm-sans.woff2",
 };
 for (const [source, filename] of Object.entries(assets)) copyFileSync(source, new URL(filename, output));
+const revision = process.env.NP_PUBLIC_REVISION || process.env.VERCEL_GIT_COMMIT_SHA;
+if (revision && /^[a-f0-9]{40}$/.test(revision)) {
+  writeFileSync(new URL("release.json", output), JSON.stringify({ revision }));
+}
 for (const [page, files] of Object.entries(reports)) {
   const shell = readFileSync(`${page}.html`, "utf8");
   const parameters = /const SALT_HEX = "((?:[a-f0-9]{2})+)", ITERS = (\d+),/i.exec(shell);
