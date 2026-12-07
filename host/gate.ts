@@ -1,3 +1,5 @@
+import { clearSession, loadSession, saveSession, watchSession } from "./session.js";
+
 declare global {
   interface Window {
     __pendingCases?: unknown;
@@ -5,7 +7,6 @@ declare global {
     __caseLoadError?: string;
   }
 }
-export {};
 
 const form = document.querySelector<HTMLFormElement>("#unlock")!;
 const password = form.querySelector<HTMLInputElement>("#password")!;
@@ -13,12 +14,14 @@ const remember = form.querySelector<HTMLInputElement>("#remember")!;
 const button = form.querySelector("button")!;
 const message = form.querySelector<HTMLElement>("#error")!;
 const { salt, iterations, report, cases } = form.dataset;
-const storageKey = "np_site_key";
+const opening = document.querySelector<HTMLElement>("#opening")!;
+const status = document.querySelector<HTMLElement>("#opening-status")!;
+const retry = document.querySelector<HTMLButtonElement>("#retry")!;
+retry.addEventListener("click", () => location.reload());
 const algorithm = { name: "AES-GCM", length: 256 };
 const signOut = document.querySelector<HTMLButtonElement>("#lock")!;
 signOut.addEventListener("click", () => {
-  localStorage.removeItem(storageKey);
-  sessionStorage.removeItem(storageKey);
+  clearSession();
   location.replace("./");
 });
 
@@ -43,6 +46,7 @@ function showDirectory(html: string): boolean {
   document.querySelector<HTMLElement>("#directory")!.hidden = false;
   password.value = "";
   form.hidden = true;
+  opening.hidden = true;
   signOut.hidden = false;
   document.body.classList.add("signed-in");
   window.dispatchEvent(new Event("resize"));
@@ -60,17 +64,18 @@ async function readReport(file: string, key: CryptoKey): Promise<string> {
   return new Response(text).text();
 }
 
-async function openReport(key: CryptoKey, save: boolean) {
+async function openReport(key: CryptoKey, rememberChoice?: boolean) {
   const html = await readReport(report!, key);
-  if (key.extractable) {
-    const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key));
-    try { (save ? localStorage : sessionStorage).setItem(storageKey, btoa(String.fromCharCode(...raw))); } catch { /* storage is optional */ }
+  if (rememberChoice !== undefined) await saveSession(key, rememberChoice);
+  if (report === "index.enc" && showDirectory(html)) {
+    watchSession();
+    return;
   }
-  if (report === "index.enc" && showDirectory(html)) return;
   document.open();
   // Older encrypted reports contain an absolute home link to the original Pages host.
   document.write(html.replaceAll('href="https://kyannai.github.io/np-public/"', 'href="./index.html"'));
   document.close();
+  watchSession();
   if (cases) {
     try {
       window.__pendingCases = JSON.parse(await readReport(cases, key));
@@ -99,21 +104,41 @@ form.addEventListener("submit", async event => {
   } finally { button.disabled = false; }
 });
 
+function promptForPassword() {
+  opening.hidden = true;
+  form.hidden = false;
+}
+
+async function sessionExpired(key: CryptoKey, error: unknown): Promise<boolean> {
+  if (!(error instanceof DOMException && error.name === "OperationError")) return false;
+  if (report === "index.enc") return true;
+  // Verify against the directory before dropping credentials site-wide. A single
+  // corrupt or unavailable publication should only affect that report.
+  try { await readReport("index.enc", key); }
+  catch (cause) { return cause instanceof DOMException && cause.name === "OperationError"; }
+  return false;
+}
+
 async function restore() {
   if (!window.crypto?.subtle || !window.DecompressionStream) {
-    message.textContent = "Use a current browser over HTTPS to unlock these reports.";
-    button.disabled = true;
+    status.textContent = "Use a current browser over HTTPS to unlock these reports.";
     return;
   }
-  let stored: string | null;
-  try { stored = localStorage.getItem(storageKey) || sessionStorage.getItem(storageKey); } catch { return; }
-  if (!stored) return;
-  button.disabled = true;
+  const key = await loadSession();
+  if (!key) {
+    promptForPassword();
+    return;
+  }
   try {
-    const raw = Uint8Array.from(atob(stored), char => char.charCodeAt(0));
-    await openReport(await crypto.subtle.importKey("raw", raw, algorithm, false, ["decrypt"]), false);
-  } catch {
-    try { localStorage.removeItem(storageKey); sessionStorage.removeItem(storageKey); } catch { /* storage is optional */ }
-  } finally { button.disabled = false; }
+    await openReport(key);
+  } catch (error) {
+    if (await sessionExpired(key, error)) {
+      clearSession();
+      promptForPassword();
+      return;
+    }
+    status.textContent = "Could not open this report. Please try again.";
+    retry.hidden = false;
+  }
 }
 void restore();

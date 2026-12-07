@@ -10,13 +10,17 @@
   <main class="wrap">
     <section class="hero" aria-labelledby="title">
       <div class="hero-image"><img src="./estate.webp" alt="Normanton Park towers above the trees at Kent Ridge"><div class="hero-copy"><p>Normanton Park, Singapore</p><h1 id="title">Estate reports</h1></div></div>
-      <form id="unlock" data-salt="__SALT__" data-iterations="__ITERATIONS__" data-report="__REPORT__" data-cases="__CASES__">
+      <div id="opening">
+        <p id="opening-status" role="status">Opening estate reports…</p>
+        <button id="retry" type="button" hidden>Try again</button>
+        <noscript>Enable JavaScript to unlock the reports.</noscript>
+      </div>
+      <form hidden id="unlock" data-salt="__SALT__" data-iterations="__ITERATIONS__" data-report="__REPORT__" data-cases="__CASES__">
         <h2>Dashboard access</h2>
         <p>Enter your password to open the estate reports.</p>
         <label for="password">Dashboard password</label><input id="password" type="password" autocomplete="current-password" required>
         <label class="remember"><input type="checkbox" id="remember" checked> Remember me on this device</label>
         <button type="submit">Unlock reports</button><div id="error" role="alert"></div>
-        <noscript>Enable JavaScript to unlock the reports.</noscript>
       </form>
     </section>
     <div class="content">
